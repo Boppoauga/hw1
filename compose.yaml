@@ -12,6 +12,15 @@ x-postgres: &postgres
   networks: [backend]
   restart: unless-stopped
 
+# Health check dei servizi applicativi: /health risponde 200 solo se il database e' raggiungibile.
+# Chi dipende da un servizio parte solo quando e' "healthy" (niente "Empty reply" all'avvio).
+x-app-health: &app-health
+  test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+  interval: 5s
+  timeout: 3s
+  retries: 5
+  start_period: 15s
+
 services:
   users-db:
     <<: *postgres
@@ -35,6 +44,7 @@ services:
 
   users:
     build: ./users
+    healthcheck: *app-health
     environment:
       DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD}@users-db:5432/users
     depends_on:
@@ -45,6 +55,7 @@ services:
 
   market-data:
     build: ./market-data
+    healthcheck: *app-health
     environment:
       DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD}@market-db:5432/market
       TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:?manca TWELVE_DATA_API_KEY nel file .env}
@@ -52,25 +63,29 @@ services:
       USERS_URL: http://users:8000
     depends_on:
       market-db: {condition: service_healthy}
-      users: {condition: service_started}
+      users: {condition: service_healthy}
     ports: ["8002:8000"]
     networks: [backend]
     restart: on-failure
 
   portfolio:
     build: ./portfolio
+    healthcheck:
+      <<: *app-health
+      test: ["CMD", "/portfolio", "healthcheck"]
     environment:
       DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@portfolio-db:5432/portfolio
       USERS_URL: http://users:8000
     depends_on:
       portfolio-db: {condition: service_healthy}
-      users: {condition: service_started}
+      users: {condition: service_healthy}
     ports: ["8003:8000"]
     networks: [backend]
     restart: on-failure
 
   orders:
     build: ./orders
+    healthcheck: *app-health
     environment:
       DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD}@orders-db:5432/orders
       MARKET_DATA_URL: http://market-data:8000
@@ -78,9 +93,9 @@ services:
       PORTFOLIO_GRPC: portfolio:50051
     depends_on:
       orders-db: {condition: service_healthy}
-      users: {condition: service_started}
-      portfolio: {condition: service_started}
-      market-data: {condition: service_started}
+      users: {condition: service_healthy}
+      portfolio: {condition: service_healthy}
+      market-data: {condition: service_healthy}
     ports: ["8004:8000"]
     networks: [backend]
     restart: on-failure
