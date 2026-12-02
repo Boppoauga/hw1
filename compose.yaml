@@ -61,8 +61,10 @@ services:
     build: ./portfolio
     environment:
       DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@portfolio-db:5432/portfolio
+      USERS_URL: http://users:8000
     depends_on:
       portfolio-db: {condition: service_healthy}
+      users: {condition: service_started}
     ports: ["8003:8000"]
     networks: [backend]
     restart: on-failure
