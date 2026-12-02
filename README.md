@@ -41,3 +41,30 @@ curl -X POST localhost:8001/users -H "Content-Type: application/json" -d '{"emai
 curl localhost:8001/users/ada@example.org
 curl -X DELETE localhost:8001/users/ada@example.org
 ```
+
+### market-data (porta 8002)
+
+| Metodo e path | Risposta |
+|---|---|
+| `POST /watchlist/{email}` con `{"symbol": "AAPL"}` | 201 se aggiunto (con esito del recupero dello storico a 30 giorni), 200 se già seguito, 404 se l'utente non esiste, 503 se users non risponde |
+| `GET /watchlist/{email}` | 200, la lista dei simboli |
+| `DELETE /watchlist/{email}/{symbol}` | 204, o 404 |
+| `GET /prices/{symbol}/last` | 200 con `date`, `close` e `stale` (true se manca una giornata più recente), 404 se non c'è ancora nessun prezzo |
+| `GET /prices/{symbol}/average?days=N` | 200 con la media delle ultime N chiusure e quante ne ha trovate davvero |
+| `GET /prices/{symbol}?days=N` | 200, le ultime N righe OHLCV |
+| `POST /collections` | 202, avvia a mano una raccolta in background |
+| `GET /collections` | 200, le ultime raccolte con esito, chiamate alla fonte e righe scritte |
+
+La raccolta automatica parte ogni giorno feriale alle 17:00 di New York (un'ora dopo la chiusura NYSE) e una volta all'avvio del servizio.
+
+### Provare senza consumare crediti
+
+`compose.fake.yaml` sostituisce Twelve Data con una finta (`tools/fake-twelvedata`) che può simulare i guasti:
+
+```bash
+docker compose -f compose.yaml -f compose.fake.yaml up -d --build
+curl -X POST localhost:8099/mode/error500    # la fonte risponde 500
+curl -X POST localhost:8002/collections      # raccolta: status "failed"
+curl localhost:8002/collections
+curl -X POST localhost:8099/mode/ok          # la fonte torna a funzionare
+```
