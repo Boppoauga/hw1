@@ -1,15 +1,16 @@
-// Bozza del contratto orders -> portfolio (lo completiamo sabato).
-// Il .proto e' indipendente dal linguaggio: orders (Python) e portfolio (Go)
-// generano il loro codice dallo stesso file.
+// Contratto tra orders (Python, client) e portfolio (Go, server).
+// Il .proto non dipende dal linguaggio: ognuno dei due genera il suo codice da qui
+// (vedi scripts/gen-proto.sh).
 syntax = "proto3";
 
 package portfolio.v1;
 
-option go_package = "github.com/SimoneGucciardo/hw1-/portfolio/gen/portfoliov1";
+option go_package = "github.com/Boppoauga/hw1/portfolio/gen/portfoliov1";
 
 service Portfolio {
-  // Applica un ordine eseguito. Idempotente su order_id:
-  // se l'ordine e' gia' stato applicato restituisce l'esito della prima volta.
+  // Applica un ordine al portafoglio. Idempotente su order_id: se lo stesso
+  // ordine arriva di nuovo (retry dopo un timeout) non viene riapplicato e la
+  // risposta e' quella della prima volta.
   rpc ApplyOrder(ApplyOrderRequest) returns (ApplyOrderResponse);
 }
 
@@ -20,12 +21,12 @@ enum Side {
 }
 
 message ApplyOrderRequest {
-  string order_id = 1;      // chiave di idempotenza, scelta da orders
+  string order_id = 1;      // chiave di idempotenza, scelta da orders (UUID)
   string user_email = 2;
   string symbol = 3;
   Side side = 4;
-  int64 quantity = 5;       // azioni intere
-  int64 price_cents = 6;    // prezzo in centesimi: niente float per i soldi
+  int64 quantity = 5;       // azioni intere, > 0
+  int64 price_cents = 6;    // prezzo in centesimi di dollaro: niente float per i soldi
   string price_date = 7;    // data della chiusura usata, YYYY-MM-DD
 }
 
@@ -39,6 +40,7 @@ enum Outcome {
 
 message ApplyOrderResponse {
   Outcome outcome = 1;
-  int64 cash_cents = 2;     // saldo dopo l'ordine
+  int64 cash_cents = 2;     // cash dopo l'ordine
   int64 position = 3;       // quantita' del simbolo dopo l'ordine
+  bool duplicate = 4;       // true se l'ordine era gia' stato applicato prima
 }
