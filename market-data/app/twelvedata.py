@@ -10,6 +10,8 @@ from datetime import date
 
 import httpx
 
+from .calendar import expected_last_trading_day
+
 log = logging.getLogger("market-data")
 
 BASE_URL = os.environ.get("TWELVE_DATA_URL", "https://api.twelvedata.com")
@@ -59,14 +61,21 @@ def fetch_daily(symbol: str, outputsize: int, on_call=None) -> list[dict]:
             # 429: crediti del minuto finiti. Non ritentiamo qui: decide il chiamante.
             raise SourceError(f"source error {code}: {message}", rate_limited=(code == 429))
 
-        rows = []
+        # La fonte restituisce anche la giornata in corso, con il prezzo del momento
+        # come "close". Teniamo solo le giornate gia' chiuse.
+        last_closed = expected_last_trading_day()
+        rows, skipped = [], 0
         for v in body.get("values", []):
+            day = date.fromisoformat(v["datetime"][:10])
+            if day > last_closed:
+                skipped += 1
+                continue
             rows.append({
                 "symbol": symbol,
-                "day": date.fromisoformat(v["datetime"][:10]),
+                "day": day,
                 "open": v["open"], "high": v["high"], "low": v["low"], "close": v["close"],
                 "volume": int(float(v.get("volume", 0) or 0)),
             })
-        log.info("source ok symbol=%s rows=%d", symbol, len(rows))
+        log.info("source ok symbol=%s rows=%d skipped_open_days=%d", symbol, len(rows), skipped)
         return rows
     return []

@@ -66,8 +66,11 @@ class MarketRepository:
         stmt = select(func.count()).select_from(Price).where(Price.symbol == symbol)
         return self.session.scalar(stmt) > 0
 
-    def last_prices(self, symbol: str, n: int) -> list[Price]:
-        stmt = select(Price).where(Price.symbol == symbol).order_by(Price.day.desc()).limit(n)
+    def last_prices(self, symbol: str, n: int, up_to: date | None = None) -> list[Price]:
+        stmt = select(Price).where(Price.symbol == symbol)
+        if up_to is not None:
+            stmt = stmt.where(Price.day <= up_to)
+        stmt = stmt.order_by(Price.day.desc()).limit(n)
         return list(self.session.scalars(stmt))
 
     def last_day(self, symbol: str) -> date | None:
