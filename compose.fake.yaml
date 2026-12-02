@@ -1,0 +1,14 @@
+# Usa una finta Twelve Data al posto di quella vera (niente crediti consumati, guasti simulabili):
+#   docker compose -f compose.yaml -f compose.fake.yaml up -d --build
+services:
+  fake-twelvedata:
+    build: ./tools/fake-twelvedata
+    ports: ["8099:8000"]
+    networks: [backend]
+
+  market-data:
+    environment:
+      TWELVE_DATA_URL: http://fake-twelvedata:8000
+      TWELVE_DATA_MIN_INTERVAL: "1"
+    depends_on:
+      fake-twelvedata: {condition: service_started}
