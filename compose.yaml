@@ -74,9 +74,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD}@orders-db:5432/orders
       MARKET_DATA_URL: http://market-data:8000
+      USERS_URL: http://users:8000
       PORTFOLIO_GRPC: portfolio:50051
     depends_on:
       orders-db: {condition: service_healthy}
+      users: {condition: service_started}
       portfolio: {condition: service_started}
       market-data: {condition: service_started}
     ports: ["8004:8000"]

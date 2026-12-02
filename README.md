@@ -79,3 +79,21 @@ curl -X POST localhost:8099/mode/ok          # la fonte torna a funzionare
 | gRPC `portfolio.v1.Portfolio/ApplyOrder` | chiamato solo da orders; idempotente su `order_id` |
 
 Il contratto gRPC è in `proto/portfolio.proto`. Il codice generato (Go in `portfolio/gen`, Python in `orders/app/gen`) è nel repository: dopo una modifica al `.proto` si rigenera con `scripts/gen-proto.sh`.
+
+### orders (porta 8004)
+
+| Metodo e path | Risposta |
+|---|---|
+| `POST /orders` con header `Idempotency-Key` | 201 ordine nuovo con esito finale, 200 se la chiave era già stata usata (stesso ordine di allora), 202 se l'ordine è `PENDING` perché un servizio non risponde, 400 senza chiave, 422 se la chiave è stata usata per un ordine diverso |
+| `GET /orders/{id}` | 200, 404 |
+| `GET /orders?user={email}` | 200 con gli ordini dell'utente, dal più recente |
+
+Corpo di `POST /orders`: `{"user_email": "...", "symbol": "AAPL", "side": "BUY" | "SELL", "quantity": 3}`.
+
+Esiti: `EXECUTED`, oppure `REJECTED` con `reason` tra `USER_NOT_FOUND`, `NO_PRICE`, `INSUFFICIENT_CASH`, `INSUFFICIENT_QUANTITY`, `NO_PORTFOLIO`. Il prezzo è l'ultima chiusura di market-data e viene fissato sull'ordine una volta sola. Un ordine `PENDING` si completa ripetendo la richiesta con la stessa chiave, oppure da solo: orders riprende gli ordini in sospeso ogni 30 secondi (`RECONCILE_INTERVAL`).
+
+Esempio (PowerShell):
+
+```powershell
+curl.exe -X POST localhost:8004/orders -H "content-type: application/json" -H "Idempotency-Key: ordine-1" -d '{\"user_email\":\"mario@example.com\",\"symbol\":\"AAPL\",\"side\":\"BUY\",\"quantity\":3}'
+```
