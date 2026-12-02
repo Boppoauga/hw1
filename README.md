@@ -14,7 +14,7 @@ docker compose ps         # i quattro database devono essere "healthy"
 |-------------|-----------------|------------|
 | users       | 8001            | Python     |
 | market-data | 8002            | Python     |
-| portfolio   | 8003 (HTTP), 50051 interna (gRPC) | Go |
+| portfolio   | 8003 (HTTP), 50051 solo interna (gRPC) | Go |
 | orders      | 8004            | Python     |
 
 ## Verifica
@@ -68,3 +68,14 @@ curl -X POST localhost:8002/collections      # raccolta: status "failed"
 curl localhost:8002/collections
 curl -X POST localhost:8099/mode/ok          # la fonte torna a funzionare
 ```
+
+### portfolio (porta 8003 HTTP, gRPC 50051 sulla rete interna)
+
+| Metodo e path | Risposta |
+|---|---|
+| `POST /portfolios/{email}` | 201 se aperto ora con 10.000 USD, 200 se esisteva già, 404 se l'utente non esiste, 503 se users non risponde |
+| `GET /portfolios/{email}` | 200 con cash (in centesimi) e posizioni, 404 |
+| `GET /portfolios/{email}/check` | 200 con `ok: true` se cash = iniziale − acquisti + vendite |
+| gRPC `portfolio.v1.Portfolio/ApplyOrder` | chiamato solo da orders; idempotente su `order_id` |
+
+Il contratto gRPC è in `proto/portfolio.proto`. Il codice generato (Go in `portfolio/gen`, Python in `orders/app/gen`) è nel repository: dopo una modifica al `.proto` si rigenera con `scripts/gen-proto.sh`.
