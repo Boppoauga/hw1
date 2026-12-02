@@ -17,7 +17,7 @@ state = {"mode": "ok", "calls": 0}
 
 
 def weekdays_back(n: int) -> list[date]:
-    days, d = [], date.today() - timedelta(days=1)
+    days, d = [], date.today()  # come la vera: include anche la giornata in corso
     while len(days) < n:
         if d.weekday() < 5:
             days.append(d)

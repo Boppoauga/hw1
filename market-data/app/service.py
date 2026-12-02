@@ -51,17 +51,17 @@ def watch(email: str, symbol: str, repo: MarketRepository):
 
 def last_close(symbol: str, repo: MarketRepository) -> dict:
     symbol = normalize_symbol(symbol)
-    prices = repo.last_prices(symbol, 1)
+    expected = expected_last_trading_day()
+    prices = repo.last_prices(symbol, 1, up_to=expected)  # mai una giornata non ancora chiusa
     if not prices:
         raise NoPrices()
     p = prices[0]
-    return {"symbol": symbol, "date": p.day, "close": p.close,
-            "stale": p.day < expected_last_trading_day()}
+    return {"symbol": symbol, "date": p.day, "close": p.close, "stale": p.day < expected}
 
 
 def average_close(symbol: str, n: int, repo: MarketRepository) -> dict:
     symbol = normalize_symbol(symbol)
-    prices = repo.last_prices(symbol, n)
+    prices = repo.last_prices(symbol, n, up_to=expected_last_trading_day())
     if not prices:
         raise NoPrices()
     avg = sum(p.close for p in prices) / Decimal(len(prices))
