@@ -1,0 +1,88 @@
+# Un database per servizio, ognuno con il suo volume e il suo health check.
+# Solo i servizi applicativi pubblicano una porta; i database restano sulla rete interna.
+
+x-postgres: &postgres
+  image: postgres:17
+  healthcheck:
+    test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "app"]
+    interval: 5s
+    timeout: 3s
+    retries: 5
+    start_period: 10s
+  networks: [backend]
+  restart: unless-stopped
+
+services:
+  users-db:
+    <<: *postgres
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?manca POSTGRES_PASSWORD nel file .env}", POSTGRES_DB: users}
+    volumes: [users-data:/var/lib/postgresql/data]
+
+  market-db:
+    <<: *postgres
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?manca POSTGRES_PASSWORD nel file .env}", POSTGRES_DB: market}
+    volumes: [market-data:/var/lib/postgresql/data]
+
+  portfolio-db:
+    <<: *postgres
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?manca POSTGRES_PASSWORD nel file .env}", POSTGRES_DB: portfolio}
+    volumes: [portfolio-data:/var/lib/postgresql/data]
+
+  orders-db:
+    <<: *postgres
+    environment: {POSTGRES_USER: app, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?manca POSTGRES_PASSWORD nel file .env}", POSTGRES_DB: orders}
+    volumes: [orders-data:/var/lib/postgresql/data]
+
+  users:
+    build: ./users
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD}@users-db:5432/users
+    depends_on:
+      users-db: {condition: service_healthy}
+    ports: ["8001:8000"]
+    networks: [backend]
+    restart: on-failure
+
+  market-data:
+    build: ./market-data
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD}@market-db:5432/market
+      TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:?manca TWELVE_DATA_API_KEY nel file .env}
+    depends_on:
+      market-db: {condition: service_healthy}
+    ports: ["8002:8000"]
+    networks: [backend]
+    restart: on-failure
+
+  portfolio:
+    build: ./portfolio
+    environment:
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD}@portfolio-db:5432/portfolio
+    depends_on:
+      portfolio-db: {condition: service_healthy}
+    ports: ["8003:8000"]
+    networks: [backend]
+    restart: on-failure
+
+  orders:
+    build: ./orders
+    environment:
+      DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD}@orders-db:5432/orders
+      MARKET_DATA_URL: http://market-data:8000
+      PORTFOLIO_GRPC: portfolio:50051
+    depends_on:
+      orders-db: {condition: service_healthy}
+      portfolio: {condition: service_started}
+      market-data: {condition: service_started}
+    ports: ["8004:8000"]
+    networks: [backend]
+    restart: on-failure
+
+networks:
+  backend:
+
+volumes:
+  users-data:
+  market-data:
+  portfolio-data:
+  orders-data:
