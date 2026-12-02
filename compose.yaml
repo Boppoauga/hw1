@@ -48,8 +48,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://app:${POSTGRES_PASSWORD}@market-db:5432/market
       TWELVE_DATA_API_KEY: ${TWELVE_DATA_API_KEY:?manca TWELVE_DATA_API_KEY nel file .env}
+      TWELVE_DATA_URL: ${TWELVE_DATA_URL:-https://api.twelvedata.com}
+      USERS_URL: http://users:8000
     depends_on:
       market-db: {condition: service_healthy}
+      users: {condition: service_started}
     ports: ["8002:8000"]
     networks: [backend]
     restart: on-failure
