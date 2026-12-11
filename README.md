@@ -24,6 +24,24 @@ for p in 8001 8002 8003 8004; do curl -s -H "X-Request-ID: prova-$p" localhost:$
 docker compose logs orders | grep prova-8004   # lo stesso request_id nei log
 ```
 
+`docker compose ps` mostra ogni servizio come `healthy` quando il suo `/health` risponde (cioè quando raggiunge il proprio database). Ogni servizio parte solo dopo che quelli da cui dipende sono `healthy`.
+
+### Le 3 regole dei saldi sotto carico
+
+`tools/check_invariants.py` crea alcuni utenti di prova e invia in parallelo molti ordini casuali, ognuno spedito più volte con la stessa `Idempotency-Key`. Alla fine controlla che:
+
+1. cash e posizioni non siano mai negativi;
+2. ogni ordine sia applicato una sola volta;
+3. cash = iniziale − acquisti + vendite, confrontando gli ordini eseguiti in orders con il portafoglio in portfolio.
+
+```bash
+python tools/check_invariants.py
+# senza Python sul PC, da un container sulla rete del progetto:
+docker run --rm --network hw1_backend -v "${PWD}/tools:/t" -e IN_COMPOSE=1 python:3.12-slim python /t/check_invariants.py
+```
+
+Parametri opzionali tramite variabili d'ambiente: `N_USERS`, `N_ORDERS`, `REPEATS`, `WORKERS`, `SYMBOL`.
+
 ## API
 
 ### users (porta 8001)

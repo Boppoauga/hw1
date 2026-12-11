@@ -39,7 +39,21 @@ func env(key, def string) string {
 	return def
 }
 
+// healthcheck: l'immagine distroless non ha shell ne' curl, quindi il binario stesso
+// fa da sonda per il HEALTHCHECK di Docker Compose (`/portfolio healthcheck`).
+func healthcheck() {
+	c := http.Client{Timeout: 2 * time.Second}
+	resp, err := c.Get("http://127.0.0.1:8000/health")
+	if err != nil || resp.StatusCode != http.StatusOK {
+		os.Exit(1)
+	}
+	os.Exit(0)
+}
+
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		healthcheck()
+	}
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil)).With("service", "portfolio")
 	slog.SetDefault(log)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
