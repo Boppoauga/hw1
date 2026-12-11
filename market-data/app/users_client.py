@@ -20,7 +20,7 @@ class UsersUnavailable(Exception):
 
 
 def user_exists(email: str) -> bool:
-    """GET /users/{email}: idempotente, quindi si puo' ripetere dopo un timeout."""
+    """GET /users/{email}:  si puo' ripetere dopo un timeout."""
     headers = {"X-Request-ID": request_id_var.get()}  # lo stesso id nei log di entrambi i servizi
     for attempt in range(1, ATTEMPTS + 1):
         try:
