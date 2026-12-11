@@ -83,7 +83,7 @@ Si ritenta solo ciò che è sicuro ripetere; errori definitivi (`INVALID_ARGUMEN
 
 ## 5. Uso di strumenti AI
 
-Come consentito dal testo, abbiamo usato Claude (Anthropic) per parte del codice e per la prima stesura della relazione (i commit relativi lo indicano con `Co-authored-by`). Le scelte progettuali sono nostre; abbiamo rivisto e provato codice e testo, e ne rispondiamo come gruppo.
+Come consentito dal testo, abbiamo usato Claude (Anthropic) per parte del codice e per la prima stesura della relazione. Le scelte progettuali sono nostre; abbiamo rivisto e provato codice e testo, e ne rispondiamo come gruppo.
 
 ---
 
