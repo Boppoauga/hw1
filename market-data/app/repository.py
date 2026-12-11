@@ -13,7 +13,6 @@ class MarketRepository:
     def __init__(self, session: Session):
         self.session = session
 
-    # --- watchlist -------------------------------------------------------
     def get_watch(self, email: str, symbol: str) -> WatchItem | None:
         return self.session.get(WatchItem, (email, symbol))
 
@@ -46,7 +45,6 @@ class MarketRepository:
         stmt = select(WatchItem.symbol).distinct().order_by(WatchItem.symbol)
         return list(self.session.scalars(stmt))
 
-    # --- prezzi ----------------------------------------------------------
     def upsert_prices(self, rows: list[dict]) -> int:
         """Scrive le righe OHLCV. INSERT ... ON CONFLICT DO UPDATE sulla chiave
         (symbol, day): raccogliere due volte la stessa giornata non duplica nulla,
@@ -76,7 +74,6 @@ class MarketRepository:
     def last_day(self, symbol: str) -> date | None:
         return self.session.scalar(select(func.max(Price.day)).where(Price.symbol == symbol))
 
-    # --- raccolte --------------------------------------------------------
     def start_run(self, trigger: str) -> CollectionRun:
         run = CollectionRun(trigger=trigger, status="running")
         self.session.add(run)

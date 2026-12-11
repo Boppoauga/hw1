@@ -1,6 +1,6 @@
 """Adapter verso la fonte esterna Twelve Data (endpoint time_series).
 
-Piano gratuito (da verificare sul sito): 8 crediti al minuto e 800 al giorno;
+Piano gratuito: 8 crediti al minuto e 800 al giorno;
 una richiesta time_series per un simbolo costa 1 credito.
 """
 import logging

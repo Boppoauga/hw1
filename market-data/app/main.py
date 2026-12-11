@@ -41,7 +41,6 @@ def get_repo(session: Session = Depends(get_session)) -> MarketRepository:
     return MarketRepository(session)
 
 
-# --- watchlist -----------------------------------------------------------
 @app.post("/watchlist/{email}", response_model=WatchOut, status_code=201,
           responses={200: {"description": "simbolo gia' seguito"}})
 def add_to_watchlist(email: str, data: WatchIn, response: Response,
@@ -69,7 +68,6 @@ def remove_from_watchlist(email: str, symbol: str, repo: MarketRepository = Depe
         raise HTTPException(status_code=404, detail="symbol not in watchlist")
 
 
-# --- prezzi ----------------------------------------------------------------
 @app.get("/prices/{symbol}/last", response_model=LastClose)
 def get_last_close(symbol: str, repo: MarketRepository = Depends(get_repo)):
     try:
@@ -93,7 +91,6 @@ def get_prices(symbol: str, days: int = Query(30, ge=1, le=365),
     return repo.last_prices(service.normalize_symbol(symbol), days)
 
 
-# --- raccolte ----------------------------------------------------------------
 @app.post("/collections", status_code=202)
 def start_collection(background: BackgroundTasks):
     """Avvia a mano una raccolta (utile nei test); risponde subito, la raccolta va in background."""

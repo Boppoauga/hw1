@@ -1,4 +1,4 @@
-"""Livello dati: l'unico codice del servizio che sa che c'e' un database."""
+"""Livello dati: accesso alla tabella users."""
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
