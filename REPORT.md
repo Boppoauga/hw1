@@ -1,8 +1,7 @@
 # Homework 1 — Paper Trading: relazione
 
-DSBD 2026/27 · Gruppo: _(nomi e matricole)_ · Repository: <https://github.com/Boppoauga/hw1>, tag `hw1`
+DSBD 2026/27 · Gruppo: Simone Gucciardo 1000032029, Giuseppe Aurnia 1000034504 · Repository: <https://github.com/Boppoauga/hw1>, tag `hw1`
 
-Le figure (architettura e flusso di un ordine) sono in fondo e non rientrano nelle 3 pagine.
 
 ## 1. Architettura e scelte progettuali
 
