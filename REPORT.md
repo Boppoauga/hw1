@@ -1,11 +1,11 @@
-# Homework 1 — Paper Trading: relazione
+# Homework 1 
 
 DSBD 2026/27 · Gruppo: Simone Gucciardo 1000032029, Giuseppe Aurnia 1000034504 · Repository: <https://github.com/Boppoauga/hw1>, tag `hw1`
 
 
 ## 1. Architettura e scelte progettuali
 
-**Servizi.** Abbiamo seguito la scomposizione proposta, con quattro servizi. Ognuno ha il proprio database PostgreSQL, a cui nessun altro servizio accede.
+**Servizi.** Abbiamo seguito la composizione proposta, con quattro servizi. Ognuno ha il proprio database PostgreSQL, a cui nessun altro servizio accede.
 
 | Servizio | Responsabilità | Tecnologia | Porta |
 |---|---|---|---|
@@ -34,8 +34,6 @@ DSBD 2026/27 · Gruppo: Simone Gucciardo 1000032029, Giuseppe Aurnia 1000034504 
 | orders → portfolio `ApplyOrder` | gRPC | deadline 2 s | 3 tentativi su `UNAVAILABLE` e `DEADLINE_EXCEEDED` | stesso `order_id`, duplicati filtrati da portfolio |
 | market-data, portfolio → users | HTTP | 2 s | 3 tentativi | lettura |
 | market-data → Twelve Data `time_series` | HTTPS | 5 s | 3 tentativi su errori di rete e 5xx; su 429 una sola attesa di 60 s | lettura, ma ogni tentativo costa un credito |
-
-Si ritenta solo ciò che è sicuro ripetere; errori definitivi (`INVALID_ARGUMENT`, 4xx) no.
 
 **Il problema centrale.** Se `ApplyOrder` va in timeout, orders non sa se l'ordine è stato applicato. Semantica scelta: **at-least-once dal chiamante + filtro dei duplicati nel server**, cioè effetto *exactly-once* sul portafoglio. orders assegna l'`order_id` (UUID) una sola volta e lo riusa in ogni tentativo; portfolio registra ogni ordine in `applied_orders` (chiave primaria `order_id`) **nella stessa transazione** che modifica cash e posizione, rifiuti compresi. Un `order_id` già visto restituisce l'esito memorizzato con `duplicate = true`, senza riapplicare. Il prezzo è **fissato sull'ordine** una volta sola (`UPDATE … WHERE price_cents IS NULL`): un retry applica sempre lo stesso prezzo.
 
@@ -70,8 +68,6 @@ Si ritenta solo ciò che è sicuro ripetere; errori definitivi (`INVALID_ARGUMEN
 
 **Frequenza.** **Una raccolta per giorno feriale alle 17:00 di New York**, un'ora dopo la chiusura NYSE. Il fuso di New York evita lo sfasamento dell'ora legale tra USA ed Europa. Una raccolta si avvia anche a mano con `POST /collections` (202).
 
-**Numero di chiamate.** **Una chiamata per simbolo distinto**, non per utente: dieci utenti che seguono AAPL costano 1 credito. Con una pausa di 8 s tra le chiamate (≤ 7,5 al minuto) una raccolta di S simboli costa S crediti più gli eventuali retry, tutti contati, e dura circa 8·S secondi: 800 crediti al giorno coprono centinaia di simboli. Il primo `watch` di un simbolo scarica 30 giorni di storico (1 credito). Ogni giorno chiediamo le **ultime 5 giornate**: stesso costo, e i giorni mancanti si recuperano da soli. Su 429 (crediti del minuto finiti) si aspettano 60 s e si ritenta una volta sola.
-
 **Se la raccolta fallisce o salta un giorno.**
 - Ogni raccolta lascia una riga in `collection_runs` (`GET /collections`): orario, stato `ok`/`partial`/`failed`, simboli, chiamate, righe salvate, errore. Un simbolo che fallisce non ferma gli altri.
 - Recupero: all'avvio di market-data parte subito una raccolta (servizio rimasto spento), e le 5 giornate richieste ogni giorno, salvate con upsert, coprono i giorni saltati.
@@ -82,11 +78,10 @@ Si ritenta solo ciò che è sicuro ripetere; errori definitivi (`INVALID_ARGUMEN
 
 ## 5. Uso di strumenti AI
 
-Come consentito dal testo, abbiamo usato Claude (Anthropic) per parte del codice e per la prima stesura della relazione. Le scelte progettuali sono nostre; abbiamo rivisto e provato codice e testo, e ne rispondiamo come gruppo.
+Come consentito dal testo, abbiamo usato Claude (Anthropic) per parte del codice e per la prima stesura della relazione. Le scelte progettuali sono nostre; abbiamo rivisto e provato codice e testo.
 
 ---
 
-## Figure (non conteggiate nelle 3 pagine)
 
 **Figura 1 — Architettura.**
 
