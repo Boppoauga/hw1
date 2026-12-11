@@ -79,7 +79,6 @@ func main() {
 		os.Exit(1)
 	}
 
-	// gRPC
 	lis, err := net.Listen("tcp", ":"+env("GRPC_PORT", "50051"))
 	if err != nil {
 		log.Error("grpc listen", "err", err)
@@ -89,7 +88,6 @@ func main() {
 	pb.RegisterPortfolioServer(gs, &grpcServer{store: store})
 	go gs.Serve(lis)
 
-	// HTTP
 	users := &UsersClient{BaseURL: env("USERS_URL", "http://users:8000"), Timeout: 2 * time.Second, Attempts: 3}
 	hs := &http.Server{Addr: ":" + env("HTTP_PORT", "8000"),
 		Handler: (&httpAPI{store: store, users: users, log: log}).routes()}

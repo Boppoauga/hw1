@@ -18,7 +18,7 @@ log = logging.getLogger(SERVICE)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(engine)  # crea la tabella users se manca
+    Base.metadata.create_all(engine)
     log.info("started")
     yield
 
@@ -36,7 +36,7 @@ def get_users(session: Session = Depends(get_session)) -> UserRepository:
 def register_user(data: UserIn, response: Response, users: UserRepository = Depends(get_users)):
     user, created = service.register(data.email, users)
     if not created:
-        response.status_code = 200  # gia' esistente: stesso stato, risposta che non inganna il client
+        response.status_code = 200  # gia' registrato: 200 invece di 201
     return user
 
 
