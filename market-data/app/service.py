@@ -70,7 +70,6 @@ def average_close(symbol: str, n: int, repo: MarketRepository) -> dict:
             "from_date": prices[-1].day, "to_date": prices[0].day}
 
 
-# --- raccolta giornaliera ------------------------------------------------
 _collect_lock = threading.Lock()  # una sola raccolta alla volta in questo processo
 
 

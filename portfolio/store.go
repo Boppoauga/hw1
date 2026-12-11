@@ -117,6 +117,7 @@ type Result struct {
 //     stesso utente non possono leggere lo stesso cash nello stesso momento;
 //  2. se order_id e' gia' in applied_orders, restituisce l'esito salvato (duplicato);
 //  3. controlla cash o quantita', aggiorna, e salva l'esito con order_id.
+//
 // Anche i rifiuti vengono salvati: ripetere un ordine rifiutato da' sempre lo stesso esito.
 func (s *Store) Apply(ctx context.Context, o Order) (Result, error) {
 	res, err := s.apply(ctx, o)

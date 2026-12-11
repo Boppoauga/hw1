@@ -44,7 +44,7 @@ Si ritenta solo ciò che è sicuro ripetere; errori definitivi (`INVALID_ARGUMEN
 
 **Semantica dei fallimenti.** Un ordine (`PENDING` → `EXECUTED` | `REJECTED`) è memorizzato come `PENDING` **prima** di ogni chiamata remota, quindi non si perde. Se un servizio non risponde dopo i retry, orders risponde **202** con l'ordine `PENDING` invece di un errore ambiguo; l'ordine si completa quando il client ripete con la stessa chiave o grazie al **recupero automatico**, che ogni 30 s riprende i `PENDING` più vecchi di 10 s. Prima che il prezzo sia fissato nessuna chiamata a portfolio è partita, quindi orders può ancora rifiutare (`USER_NOT_FOUND`, `NO_PRICE`); dopo decide solo portfolio. Provato: portfolio spento → 202, alla riaccensione l'ordine è stato eseguito dal recupero automatico.
 
-**Nessuna connessione al database durante le chiamate remote.** In un primo prototipo una sessione restava aperta durante le chiamate: con 180 richieste parallele il pool si esauriva e le richieste andavano in timeout. Ora ogni passo usa una sessione breve, chiusa prima di chiamare un altro servizio.
+**Nessuna connessione al database durante le chiamate remote.** In un prototipo le sessioni aperte durante le chiamate esaurivano il pool con 180 richieste parallele; ora ogni passo usa una sessione breve, chiusa prima di chiamare un altro servizio.
 
 ## 3. Richieste concorrenti
 
@@ -64,13 +64,12 @@ Si ritenta solo ciò che è sicuro ripetere; errori definitivi (`INVALID_ARGUMEN
 |---|---|
 | 120 ordini, 360 richieste | 102 eseguiti, 18 rifiutati; invarianti rispettati |
 | 200 ordini, 600 richieste, con un **riavvio di portfolio durante il carico** | invarianti rispettati; portfolio ha riconosciuto 37 richieste duplicate e non le ha riapplicate |
-| 20 richieste parallele con la stessa chiave | un solo ordine |
 
 ## 4. Fonte esterna
 
 **Fonte e limiti.** **Twelve Data**, endpoint `time_series` giornaliero. Piano gratuito Basic: **8 crediti al minuto, 800 al giorno**; una richiesta per un simbolo costa 1 credito. La chiave API sta in `.env` e viaggia nell'header `Authorization`, non nell'URL, così non finisce nei log.
 
-**Frequenza.** **Una raccolta per giorno feriale alle 17:00 di New York**, un'ora dopo la chiusura NYSE. Usiamo il fuso di New York perché in Italia la chiusura cade alle 22:00 o alle 21:00 a seconda delle settimane (l'ora legale cambia in date diverse). Una raccolta si avvia anche a mano con `POST /collections` (202).
+**Frequenza.** **Una raccolta per giorno feriale alle 17:00 di New York**, un'ora dopo la chiusura NYSE. Il fuso di New York evita lo sfasamento dell'ora legale tra USA ed Europa. Una raccolta si avvia anche a mano con `POST /collections` (202).
 
 **Numero di chiamate.** **Una chiamata per simbolo distinto**, non per utente: dieci utenti che seguono AAPL costano 1 credito. Con una pausa di 8 s tra le chiamate (≤ 7,5 al minuto) una raccolta di S simboli costa S crediti più gli eventuali retry, tutti contati, e dura circa 8·S secondi: 800 crediti al giorno coprono centinaia di simboli. Il primo `watch` di un simbolo scarica 30 giorni di storico (1 credito). Ogni giorno chiediamo le **ultime 5 giornate**: stesso costo, e i giorni mancanti si recuperano da soli. Su 429 (crediti del minuto finiti) si aspettano 60 s e si ritenta una volta sola.
 
@@ -78,9 +77,13 @@ Si ritenta solo ciò che è sicuro ripetere; errori definitivi (`INVALID_ARGUMEN
 - Ogni raccolta lascia una riga in `collection_runs` (`GET /collections`): orario, stato `ok`/`partial`/`failed`, simboli, chiamate, righe salvate, errore. Un simbolo che fallisce non ferma gli altri.
 - Recupero: all'avvio di market-data parte subito una raccolta (servizio rimasto spento), e le 5 giornate richieste ogni giorno, salvate con upsert, coprono i giorni saltati.
 - **Il client se ne accorge**: `GET /prices/{s}/last` restituisce la data della chiusura e `stale: true` se è precedente all'ultima giornata di borsa attesa; l'ordine memorizza `price_date`; senza alcun prezzo l'ordine è rifiutato con `NO_PRICE`.
-- La fonte restituisce anche la giornata in corso, con il prezzo del momento come chiusura: l'abbiamo visto nelle prove, e ora le giornate non chiuse sono scartate al salvataggio e in lettura.
+- La fonte restituisce anche la giornata in corso, con il prezzo del momento come chiusura: le giornate non chiuse sono scartate.
 
 **Semplificazione dichiarata.** Il calendario ignora le festività NYSE: in un giorno festivo `stale` risulta `true` fino alla giornata successiva.
+
+## 5. Uso di strumenti AI
+
+Come consentito dal testo, abbiamo usato Claude (Anthropic) per parte del codice e per la prima stesura della relazione (i commit relativi lo indicano con `Co-authored-by`). Le scelte progettuali sono nostre; abbiamo rivisto e provato codice e testo, e ne rispondiamo come gruppo.
 
 ---
 
